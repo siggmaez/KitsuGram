@@ -87,6 +87,10 @@ jobs:
           sdk: ${{ env.SDK }}
           toolset: '14.44'
 
+      - name: Add ATL libraries to LIB (atls.lib for dump_syms).
+        run: |
+          echo LIB=%LIB%;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\atlmfc\lib\x64>> %GITHUB_ENV%
+
       - name: NuGet sources.
         run: |
           nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
