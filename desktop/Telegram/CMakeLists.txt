@@ -108,6 +108,10 @@ if (MSVC)
 endif()
 target_include_directories(Telegram PRIVATE ${kitsu_api_dir}/native ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(Telegram PRIVATE kitsu_js)
+# KITSU: the CI runner (16 GB) runs out of memory linking Telegram.exe with full debug info (LNK1102).
+if (MSVC)
+    target_link_options(Telegram PRIVATE $<$<CONFIG:Release>:/DEBUG:NONE>)
+endif()
 if (MSVC)
     set_source_files_properties(
         SourceFiles/kitsu/kitsu_plugins.cpp
