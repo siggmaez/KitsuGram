@@ -8,7 +8,7 @@ Nothing is called "done" before a green run is seen.
 | # | Stage | Status |
 |---|---|---|
 | 1 | Android: green APK (no plugins yet) | **done** - run 50498621331, artifact `KitsuGram-android-debug` (73 MB) |
-| 2 | Android: plugin system + tests | engine/runtime/Java core + tests **done** (Tests workflow green); app integration pushed, Android build with plugins **in progress** |
+| 2 | Android: plugin system + tests | **done** - run 50503956639, APK has `libkitsujs.so` + runtime; checked in an x86_64 emulator (API 34): app starts, a probe plugin runs, an infinite loop is stopped by the timeout. The Plugins screen needs a logged-in account, not checked |
 | 3 | Windows: green build | **in progress** (libraries step needed fixes, see below) |
 | 4 | Windows: plugin system | code pushed together with the baseline, build **in progress** |
 | 5 | Branding (spare Android icons, tray icons, exe name) | not started (only after 2-4 are green) |
@@ -20,11 +20,17 @@ Nothing is called "done" before a green run is seen.
 * Windows #1: https://github.com/siggmaez/KitsuGram/actions/runs/50498621250 - libraries failed at breakpad: `atlbase.h` not found
 * Windows #2: https://github.com/siggmaez/KitsuGram/actions/runs/50503651513 - same error (installing ATL via the VS installer did not help, exit code 1)
 * Windows #3: https://github.com/siggmaez/KitsuGram/actions/runs/50504720871 - ATL provided through a `VC\atlmfc` junction to the toolset's ATL; includes the plugin system
+* Windows #4 (50527201497) cancelled: libraries were rebuilt because the finished cache could not be saved under the same key.
+* Windows #5: https://github.com/siggmaez/KitsuGram/actions/runs/50529230235 - libraries OK, all 2536 compile steps OK (plugin code compiles), failed at link: `LNK1102 out of memory`.
+* Windows #6: cancelled, same cache problem (save step skipped because the restore step hit the old key exactly).
+* Windows #7: https://github.com/siggmaez/KitsuGram/actions/runs/50549932612 - release link without debug info (`/DEBUG:NONE`), caches now restored by prefix and always saved under a unique key.
 * Tests (plugin engine): all green, see Actions -> Tests
 
 ## Errors and fixes
 * Tests: quickjs-ng `JSInterruptHandler` takes a `JSContext*` (not `JSRuntime*`); `intptr_t` needs `<stdint.h>`.
 * Tests: in quickjs-ng `InternalError` is uncatchable by JS `try/catch`, so errors from the host are plain `Error`s.
+* Windows: Telegram.exe link ran out of memory with full debug info on the 16 GB runner -> `/DEBUG:NONE` for Release (marked KITSU in `Telegram/CMakeLists.txt`).
+* Windows: `actions/cache` cannot overwrite a key; a finished library cache was never saved. Now: restore by prefix, save as `...-<run id>`.
 * Windows: VS 2026 on `windows-latest` has ATL only inside `VC\Tools\MSVC\<ver>\atlmfc`, breakpad's `dump_syms` looks in `VC\atlmfc` -> junction.
 
 ## Decisions
