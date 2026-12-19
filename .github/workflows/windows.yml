@@ -130,7 +130,7 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ env.TBUILD }}\ThirdParty
-          key: ${{ runner.os }}-x64-third-party-${{ env.CACHE_KEY }}
+          key: ${{ runner.os }}-x64-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}
 
       - name: Prune libraries (keep only what the build needs).
         if: steps.libs.outcome == 'success'
@@ -143,7 +143,7 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ env.TBUILD }}\Libraries
-          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}
+          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-${{ github.run_id }}
 
       - name: Fail if libraries are not ready (re-run the workflow to resume).
         if: steps.libs.outcome != 'success'
