@@ -1,0 +1,45 @@
+name: Tests
+
+# Unit tests of the plugin engine: the real native QuickJS sandbox is compiled for the runner and driven from JUnit.
+on:
+  push:
+    paths: ['plugins-api/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build native engine for the runner
+        run: |
+          mkdir -p build/classes build/test-classes
+          Q=plugins-api/quickjs
+          gcc -O1 -std=gnu11 -D_GNU_SOURCE -DNDEBUG -fPIC -shared \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -o build/libkitsujs.so \
+            plugins-api/native/kitsu_js.c plugins-api/native/kitsu_jni.c \
+            $Q/quickjs.c $Q/libregexp.c $Q/libunicode.c $Q/dtoa.c -lm -lpthread
+      - name: Download test libraries (Maven Central)
+        run: |
+          mkdir -p build/libs
+          curl -sfL -o build/libs/junit.jar https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar
+          curl -sfL -o build/libs/json.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+      - name: Compile
+        run: |
+          javac -d build/classes -cp build/libs/json.jar plugins-api/java/app/kitsugram/plugins/*.java
+          javac -d build/test-classes -cp build/classes:build/libs/junit.jar:build/libs/json.jar plugins-api/java-test/app/kitsugram/plugins/*.java
+      - name: Run tests
+        run: |
+          java -Dkitsujs.path="$PWD/build/libkitsujs.so" -Dkitsu.repo="$PWD" \
+            -jar build/libs/junit.jar execute \
+            -cp build/classes:build/test-classes:build/libs/json.jar \
+            --scan-classpath build/test-classes --fail-if-no-tests

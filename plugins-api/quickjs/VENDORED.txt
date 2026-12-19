@@ -1,0 +1,1 @@
+quickjs-ng v0.18.0 (https://github.com/quickjs-ng/quickjs), MIT. Only the engine sources are vendored; quickjs-libc (OS access) is intentionally excluded.
