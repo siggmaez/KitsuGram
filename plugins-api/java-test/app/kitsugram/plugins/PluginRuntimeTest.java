@@ -125,7 +125,7 @@ class PluginRuntimeTest {
                         + "kg.on('message', function () { kg.toast('second'); });",
                 "messages.read", "ui")) {
             assertTrue(r.dispatchMessage(MSG));
-            assertTrue(h.events.stream().anyMatch(e -> e.startsWith("log:") && e.contains("bad listener")));
+            assertTrue(h.events.stream().anyMatch(e -> e.startsWith("log:") && e.contains("bad listener")), h.events.toString());
             assertTrue(h.events.contains("toast:second"));
             assertFalse(r.isBroken());
         }

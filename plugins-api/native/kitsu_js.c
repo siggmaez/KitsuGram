@@ -68,7 +68,7 @@ static JSValue js_host(JSContext *ctx, JSValueConst this_val, int argc, JSValueC
     if (args) JS_FreeCString(ctx, args);
     if (!res) return JS_UNDEFINED;
     if (res[0] == 'E' && res[1] == ':') {
-        ret = JS_ThrowInternalError(ctx, "%s", res + 2);
+        ret = JS_ThrowPlainError(ctx, "%s", res + 2); /* InternalError is uncatchable in quickjs-ng */
     } else if (res[0] == 'R' && res[1] == ':') {
         ret = JS_NewString(ctx, res + 2);
     } else {
