@@ -1,0 +1,10 @@
+{
+  "id": "app.kitsugram.hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "author": "KitsuGram",
+  "description": "Example plugin: menu item, toast and a /hello reply.",
+  "apiVersion": 1,
+  "permissions": ["ui", "messages.read", "messages.send", "storage"],
+  "entry": "main.js"
+}

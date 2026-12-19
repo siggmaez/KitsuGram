@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KitsuGram plugin manifest",
+  "type": "object",
+  "required": ["id", "name", "version", "author", "permissions", "entry"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$", "description": "Reverse-DNS id, e.g. app.kitsugram.hello" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "author": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "description": { "type": "string", "maxLength": 500 },
+    "apiVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["messages.read", "messages.send", "ui", "storage", "network"] }
+    },
+    "entry": { "type": "string", "default": "main.js", "pattern": "^[A-Za-z0-9_./-]+\\.js$" }
+  }
+}

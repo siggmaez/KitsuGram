@@ -1,14 +1,11 @@
-.gradle/
+# build outputs / local files (upstream projects keep their own rules in /android and /desktop)
 build/
+.gradle/
 .idea/
 *.iml
 local.properties
-.kotlin/
-captures/
 .externalNativeBuild/
 .cxx/
+*.apk
+*.aab
 *.hprof
-# TDLib binaries are downloaded from the GitHub Release (see scripts/fetch-tdlib.sh)
-core/libs/
-androidApp/src/main/jniLibs/
-desktopApp/resources/windows-x64/*.dll

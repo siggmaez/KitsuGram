@@ -1,0 +1,88 @@
+name: Import upstream
+
+# Copies the official sources into /android and /desktop as plain files (no submodules, no nested .git).
+# First import only: it REPLACES the folders. See docs/UPSTREAM.md.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to import
+        type: choice
+        options: [both, android, desktop]
+        default: both
+      android_ref:
+        description: Android branch/tag
+        default: master
+      desktop_ref:
+        description: Desktop branch/tag
+        default: dev
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Import Android
+        if: inputs.target != 'desktop'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ inputs.android_ref }}" https://github.com/DrKLO/Telegram.git /tmp/android-up
+          cd /tmp/android-up
+          git submodule update --init --recursive --depth 1 --jobs 4
+          SHA=$(git rev-parse HEAD)
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p LICENSES docs
+          rm -rf android && mkdir android
+          rsync -a --exclude='.git' --exclude='.github/workflows' /tmp/android-up/ android/
+          cp android/LICENSE LICENSES/GPL-2.0-android.txt || true
+          echo "android https://github.com/DrKLO/Telegram ${{ inputs.android_ref }} $SHA $(date -u +%F)" >> docs/upstream-versions.txt
+
+      - name: Import Desktop
+        if: inputs.target != 'android'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ inputs.desktop_ref }}" https://github.com/telegramdesktop/tdesktop.git /tmp/desktop-up
+          cd /tmp/desktop-up
+          git submodule update --init --recursive --depth 1 --jobs 4
+          SHA=$(git rev-parse HEAD)
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p LICENSES docs
+          rm -rf desktop && mkdir desktop
+          rsync -a --exclude='.git' --exclude='.github/workflows' /tmp/desktop-up/ desktop/
+          cp desktop/LICENSE LICENSES/GPL-3.0-desktop.txt || true
+          echo "desktop https://github.com/telegramdesktop/tdesktop ${{ inputs.desktop_ref }} $SHA $(date -u +%F)" >> docs/upstream-versions.txt
+
+      - name: Report sizes and files over the GitHub limit
+        run: |
+          du -sh android desktop 2>/dev/null || true
+          # GitHub rejects files > 100 MB: exclude them and record the list
+          find android desktop -type f -size +95M 2>/dev/null | tee big-files.txt
+          if [ -s big-files.txt ]; then
+            { echo "# Files excluded from git (over 95 MB); download them in CI"; cat big-files.txt; } > docs/EXCLUDED-FILES.md
+            xargs -d '\n' rm -f < big-files.txt
+          fi
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # -f: upstream .gitignore files must not drop sources we need
+          for d in android desktop; do
+            [ -d "$d" ] && git add -f -A "$d"
+          done
+          git add -A LICENSES docs
+          git commit -m "Import official upstream sources (${{ inputs.target }})" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+          git push origin HEAD:main
