@@ -132,6 +132,14 @@ android {
     ndkVersion "27.2.12479018"
 
 
+    // KITSU: plugin system (shared with desktop): Java core and the JS runtime come from /plugins-api.
+    sourceSets {
+        main {
+            java.srcDirs += ['../../plugins-api/java']
+            assets.srcDirs += ['../../plugins-api/runtime']
+        }
+    }
+
     externalNativeBuild {
         cmake {
             path 'jni/CMakeLists.txt'
@@ -166,7 +174,7 @@ android {
             cmake {
                 version '3.22.1'
                 arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
-                targets 'tmessages.49', 'twidget'
+                targets 'tmessages.49', 'twidget', 'kitsujs' // KITSU
             }
         }
     }

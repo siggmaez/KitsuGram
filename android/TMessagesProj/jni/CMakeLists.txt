@@ -328,5 +328,19 @@ target_link_libraries(${NATIVE_LIB}
 #            c)
 #endif()
 
+# KITSU: sandboxed JavaScript engine for plugins (quickjs-ng, MIT) + JNI glue. See plugins-api/.
+set(KITSU_API ${CMAKE_CURRENT_SOURCE_DIR}/../../../plugins-api)
+add_library(kitsujs SHARED
+        ${KITSU_API}/native/kitsu_js.c
+        ${KITSU_API}/native/kitsu_jni.c
+        ${KITSU_API}/quickjs/quickjs.c
+        ${KITSU_API}/quickjs/libregexp.c
+        ${KITSU_API}/quickjs/libunicode.c
+        ${KITSU_API}/quickjs/dtoa.c)
+target_include_directories(kitsujs PRIVATE ${KITSU_API}/quickjs ${KITSU_API}/native)
+target_compile_options(kitsujs PRIVATE -w -std=gnu11 -O2 -D_GNU_SOURCE -DNDEBUG -fvisibility=default)
+target_link_libraries(kitsujs log m)
+target_link_options(kitsujs PRIVATE "-Wl,-z,max-page-size=16384")
+
 include(AndroidNdkModules)
 android_ndk_import_module_cpufeatures()
