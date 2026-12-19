@@ -21,3 +21,12 @@ Third-party mods (Nekogram, AyuGram, exteraGram, ...) are never used.
 
 `Import upstream` workflow (manual) replaces a folder with a fresh copy and is meant for the first import only,
 because it overwrites our changes.
+
+## Where the plugin system lives
+* Shared core: `plugins-api/` (C sandbox, JS runtime, Java API, tests, vendored quickjs-ng).
+* Android: `android/TMessagesProj/src/main/java/org/telegram/ui/kitsu/` (+ `KITSU` lines in `SettingsActivity.java`, `ApplicationLoader.java`,
+  `TMessagesProj/build.gradle`, `TMessagesProj_App/build.gradle`, `jni/CMakeLists.txt`).
+* Windows: `desktop/Telegram/SourceFiles/kitsu/` (+ `KITSU` lines in `Telegram/CMakeLists.txt`, `core/application.cpp`, `boxes/about_box.cpp`).
+  The CI copies `plugins-api/` into the tdesktop tree (`tdesktop/plugins-api`).
+After an upstream update re-check these few files; tdesktop APIs used by `kitsu_bridge.cpp` (`Data::Session::newItemAdded`, `Api::MessageToSend`,
+`Window::Controller::showToast`) are the most likely to change.
