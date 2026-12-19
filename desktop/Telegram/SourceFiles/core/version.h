@@ -18,9 +18,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #endif // TDESKTOP_ALLOW_CLOSED_ALPHA
 
 // used in Updater.cpp and Setup.iss for Windows
-constexpr auto AppId = "{53F49750-6209-4FBF-9CA8-7A333C87D1ED}"_cs;
+constexpr auto AppId = "{A1D7C0E5-4F2B-4C86-9E3A-5B7D1C2F8E90}"_cs; // KITSU: own id, not shared with the official app
 constexpr auto AppNameOld = "Telegram Win (Unofficial)"_cs;
-constexpr auto AppName = "Telegram Desktop"_cs;
+constexpr auto AppName = "KitsuGram"_cs; // KITSU: also the data folder name (%APPDATA%\KitsuGram)
 constexpr auto AppFile = "Telegram"_cs;
 constexpr auto AppVersion = 7005003;
 constexpr auto AppVersionStr = "7.5.3";

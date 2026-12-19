@@ -1,0 +1,158 @@
+name: Windows
+
+# Release x64 build of the /desktop folder, following desktop/docs/building-win.md
+# and the official desktop/.github CI. Heavy: libraries (Qt, ffmpeg, ...) are built once and cached.
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: cmd
+    env:
+      TDESKTOP_API_ID: 30853520
+      TDESKTOP_API_HASH: 6a28aec87c532a79ae2267dbc2cea9be
+      PREPARE_PATH: Telegram/build/prepare/prepare.py
+
+    steps:
+      - name: Clean up preinstalled software.
+        shell: pwsh
+        run: |
+          $before = (Get-PSDrive C).Free / 1GB
+          Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
+          wsl --shutdown 2> $null
+          Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "$env:LOCALAPPDATA\Docker", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\tools\Apache24", "C:\tools\nginx-*", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\Program Files (x86)\R", "C:\rtools*", "C:\Program Files\Google\Chrome*", "C:\Program Files (x86)\Google\Chrome*", "C:\Program Files\Mozilla Firefox*", "C:\ProgramData\Package Cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem "C:\ProgramData\Microsoft\VisualStudio\Packages" -Exclude _Instances -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_*, C:\hostedtoolcache\windows\NuGet* -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host ('{0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
+          exit 0
+
+      - uses: actions/checkout@v4
+
+      # Official layout: <TBuild>\tdesktop, <TBuild>\Libraries, <TBuild>\ThirdParty
+      - name: Prepare directories (tdesktop layout).
+        run: |
+          mkdir %userprofile%\TBuild\Libraries
+          robocopy desktop %userprofile%\TBuild\tdesktop /E /NFL /NDL /NJH /NJS /NP
+          if %errorlevel% leq 7 exit /b 0
+          exit /b 1
+
+      - name: Set variables.
+        shell: bash
+        run: |
+          TBUILD="$USERPROFILE/TBuild"
+          echo "TBUILD=$USERPROFILE\\TBuild" >> $GITHUB_ENV
+          DOCPATH=$TBUILD/tdesktop/docs/building-win.md
+          SDK="$(grep "SDK version" $DOCPATH | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
+          echo "SDK=$SDK" >> $GITHUB_ENV
+          sed -i '/CMAKE_${lang}_FLAGS_DEBUG_INIT/s/${_Zi}//' "$PROGRAMFILES"/CMake/share/cmake*/Modules/Platform/Windows-MSVC.cmake
+          echo "$(sha256sum $TBUILD/tdesktop/$PREPARE_PATH | awk '{ print $1 }')" >> CACHE_KEY.txt
+          echo "$SDK" >> CACHE_KEY.txt
+          echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> $GITHUB_ENV
+          git config --global user.email "ci@example.com"
+          git config --global user.name "CI"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        name: Native Tools Command Prompt (x64).
+        with:
+          arch: x64
+          sdk: ${{ env.SDK }}
+          toolset: '14.44'
+
+      - name: NuGet sources.
+        run: |
+          nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
+          nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
+
+      - name: ThirdParty cache.
+        uses: actions/cache/restore@v4
+        id: cache-third-party
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.os }}-x64-third-party-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.os }}-x64-third-party-
+
+      - name: Libraries cache.
+        uses: actions/cache/restore@v4
+        id: cache-libs
+        with:
+          path: ${{ env.TBUILD }}\Libraries
+          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.os }}-x64-libs-
+
+      # Resumable: if this step hits its time limit, the caches below are still saved and the next run continues.
+      - name: Libraries (Qt, ffmpeg, ...). Debug + Release.
+        id: libs
+        timeout-minutes: 250
+        continue-on-error: true
+        run: |
+          set CARGO_INCREMENTAL=0
+          cd /d %TBUILD%
+          call tdesktop\Telegram\build\prepare\win.bat silent
+
+      - name: Save ThirdParty cache.
+        if: always() && steps.cache-third-party.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.os }}-x64-third-party-${{ env.CACHE_KEY }}
+
+      - name: Prune libraries (keep only what the build needs).
+        if: steps.libs.outcome == 'success'
+        shell: bash
+        run: bash "$TBUILD/tdesktop/Telegram/build/libraries_prune.sh" "$TBUILD/Libraries/win64" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
+
+      - name: Save Libraries cache.
+        if: always() && steps.cache-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ env.TBUILD }}\Libraries
+          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}
+
+      - name: Fail if libraries are not ready (re-run the workflow to resume).
+        if: steps.libs.outcome != 'success'
+        run: |
+          echo Libraries are not finished yet. The cache was saved, run the workflow again to continue.
+          exit /b 1
+
+      - name: KitsuGram build (Release x64).
+        run: |
+          cd /d %TBUILD%\tdesktop\Telegram
+          call configure.bat ^
+          -G "Ninja Multi-Config" ^
+          -D TDESKTOP_API_ID=%TDESKTOP_API_ID% ^
+          -D TDESKTOP_API_HASH=%TDESKTOP_API_HASH% ^
+          -D CMAKE_CONFIGURATION_TYPES=Release ^
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
+          if errorlevel 1 exit /b 1
+          cmake --build ..\out --config Release --parallel
+
+      - name: Package.
+        shell: pwsh
+        run: |
+          $out = "$env:TBUILD\tdesktop\out\Release"
+          New-Item -ItemType Directory -Force dist\KitsuGram | Out-Null
+          Copy-Item "$out\Telegram.exe" dist\KitsuGram\
+          Copy-Item "$out\Updater.exe" dist\KitsuGram\ -ErrorAction SilentlyContinue
+          Copy-Item desktop\LICENSE dist\KitsuGram\LICENSE.txt
+          Compress-Archive -Path dist\KitsuGram -DestinationPath KitsuGram-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KitsuGram-windows-x64
+          path: KitsuGram-windows-x64.zip
+          if-no-files-found: error

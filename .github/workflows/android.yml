@@ -1,0 +1,59 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      abis:
+        description: "ABIs to build (comma separated). arm64-v8a is the fastest; all: armeabi-v7a,arm64-v8a,x86,x86_64"
+        default: arm64-v8a
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      ABIS: ${{ inputs.abis || 'arm64-v8a' }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # SDK / NDK versions come from android/Dockerfile and android/TMessagesProj_App/build.gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew :TMessagesProj_App:assembleAfatDebug -PkitsuAbis="$ABIS" --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          find android -path '*build/outputs/apk*' -name '*.apk' -print -exec cp {} dist/ \;
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KitsuGram-android-debug
+          path: dist/*.apk
+          if-no-files-found: error

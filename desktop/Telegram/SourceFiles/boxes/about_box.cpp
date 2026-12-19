@@ -48,12 +48,23 @@ rpl::producer<TextWithEntities> Text2() {
 		lt_gpl_link,
 		rpl::single(tr::link(
 			"GNU GPL",
-			"https://github.com/telegramdesktop/tdesktop/blob/master/LICENSE")),
+			"https://github.com/siggmaez/KitsuGram/blob/main/LICENSES/GPL-3.0-desktop.txt" /* KITSU */)),
 		lt_github_link,
 		rpl::single(tr::link(
 			"GitHub",
-			"https://github.com/telegramdesktop/tdesktop")),
+			"https://github.com/siggmaez/KitsuGram")), // KITSU
 		tr::marked);
+}
+
+// KITSU: notice that this is an unofficial fork (required by Telegram's open source terms).
+rpl::producer<TextWithEntities> KitsuNotice() {
+	return rpl::single(TextWithEntities{ .text = (
+		u"KitsuGram is an unofficial client based on the open source code "
+		u"of Telegram Desktop. It is not affiliated with Telegram.\n"
+		u"KitsuGram \u2014 \u043d\u0435\u043e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u044b\u0439 "
+		u"\u043a\u043b\u0438\u0435\u043d\u0442 \u043d\u0430 \u043e\u0441\u043d\u043e\u0432\u0435 "
+		u"\u043e\u0442\u043a\u0440\u044b\u0442\u043e\u0433\u043e \u043a\u043e\u0434\u0430 Telegram. "
+		u"\u0421 Telegram \u043d\u0435 \u0441\u0432\u044f\u0437\u0430\u043d."_q) });
 }
 
 rpl::producer<TextWithEntities> Text3() {
@@ -66,7 +77,7 @@ rpl::producer<TextWithEntities> Text3() {
 } // namespace
 
 void AboutBox(not_null<Ui::GenericBox*> box) {
-	box->setTitle(u"Telegram Desktop"_q);
+	box->setTitle(u"KitsuGram"_q); // KITSU
 
 	auto layout = box->verticalLayout();
 
@@ -125,6 +136,7 @@ void AboutBox(not_null<Ui::GenericBox*> box) {
 		Ui::AddSkip(layout, st::aboutSkip);
 	};
 
+	addText(KitsuNotice()); // KITSU
 	addText(Text1());
 	addText(Text2());
 	addText(Text3());

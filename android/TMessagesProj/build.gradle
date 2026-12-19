@@ -265,7 +265,7 @@ def getProps(String propName) {
         return "";
     }
 }
-apply plugin: 'com.google.gms.google-services'
+// KITSU: google-services plugin removed (Telegram's Firebase config is not ours)
 
 task checkVisibility {
     doFirst {
