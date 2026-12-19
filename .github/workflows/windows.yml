@@ -65,22 +65,20 @@ jobs:
           git config --global user.email "ci@example.com"
           git config --global user.name "CI"
 
-      - name: Install ATL (needed by breakpad's dump_syms)
+      - name: ATL for breakpad's dump_syms (VC\atlmfc junction).
         shell: pwsh
         run: |
+          # breakpad's vcxproj looks for ATL in <VS>\VC\atlmfc, newer VS keeps it per toolset.
           $vsw = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vs = & $vsw -latest -products * -property installationPath
-          Write-Host "VS at $vs"
-          $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
-          foreach ($ids in @(@('Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL','Microsoft.VisualStudio.Component.VC.ATL'), @('Microsoft.VisualStudio.Component.VC.ATL'))) {
-            $args = @('modify','--installPath',$vs,'--quiet','--norestart','--noUpdateInstaller')
-            foreach ($i in $ids) { $args += @('--add',$i) }
-            $p = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
-            Write-Host "setup exit code $($p.ExitCode) for $ids"
-            if ($p.ExitCode -eq 0 -or $p.ExitCode -eq 3010) { break }
+          $target = "$vs\VC\atlmfc"
+          if (-not (Test-Path "$target\include\atlbase.h")) {
+            $dir = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory | Sort-Object Name -Descending |
+              Where-Object { Test-Path "$($_.FullName)\atlmfc\include\atlbase.h" } | Select-Object -First 1
+            if (-not $dir) { throw "ATL not found in $vs" }
+            New-Item -ItemType Junction -Path $target -Target "$($dir.FullName)\atlmfc" | Out-Host
           }
-          Get-ChildItem "$vs\VC\atlmfc\include\atlbase.h" -ErrorAction SilentlyContinue | Out-Host
-          Get-ChildItem "$vs\VC\Tools\MSVC\*\atlmfc\include\atlbase.h" -ErrorAction SilentlyContinue | Out-Host
+          Get-ChildItem "$target\include\atlbase.h", "$target\lib\x64" | Out-Host
 
       - uses: ilammy/msvc-dev-cmd@v1
         name: Native Tools Command Prompt (x64).
