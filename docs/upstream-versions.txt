@@ -1,0 +1,2 @@
+android https://github.com/DrKLO/Telegram master 4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7 2026-12-19
+desktop https://github.com/telegramdesktop/tdesktop dev 00e0d90e6e80591aa371cc667f3fe1f580e6374e 2026-12-19
