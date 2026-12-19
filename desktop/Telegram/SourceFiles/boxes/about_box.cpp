@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/update_channel.h"
 #include "core/update_checker.h"
 #include "core/version.h"
+#include "kitsu/kitsu_plugins_box.h" // KITSU
 #include "lang/lang_keys.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/text/text_utilities.h"
@@ -141,6 +142,12 @@ void AboutBox(not_null<Ui::GenericBox*> box) {
 	addText(Text2());
 	addText(Text3());
 
+	// KITSU: plugins screen
+	box->addLeftButton(rpl::single(Kitsu::PluginsTitle()), [=] {
+		const auto delegate = box->getDelegate();
+		box->closeBox();
+		delegate->show(Box(Kitsu::PluginsBox));
+	});
 	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 
 	box->setWidth(st::aboutWidth);

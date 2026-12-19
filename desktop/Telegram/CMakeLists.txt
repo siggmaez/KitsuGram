@@ -86,6 +86,36 @@ include(cmake/test_text_contracts.cmake)
 include(cmake/test_wallet_card_tint.cmake)
 include(cmake/test_wallet_phrase_shares.cmake)
 
+# KITSU: plugin engine (quickjs-ng + sandbox), shared with Android. Sources live in <repo>/plugins-api,
+# the CI copies that folder next to Telegram/ (see .github/workflows/windows.yml).
+set(kitsu_api_dir ${CMAKE_SOURCE_DIR}/plugins-api)
+file(READ ${kitsu_api_dir}/runtime/kitsu_runtime.js kitsu_runtime_hex HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," kitsu_runtime_array "${kitsu_runtime_hex}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/kitsu_runtime_js.h
+    "static const unsigned char kKitsuRuntimeJs[] = { ${kitsu_runtime_array} 0x00 };\n")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${kitsu_api_dir}/runtime/kitsu_runtime.js)
+add_library(kitsu_js STATIC
+    ${kitsu_api_dir}/native/kitsu_js.c
+    ${kitsu_api_dir}/quickjs/quickjs.c
+    ${kitsu_api_dir}/quickjs/libregexp.c
+    ${kitsu_api_dir}/quickjs/libunicode.c
+    ${kitsu_api_dir}/quickjs/dtoa.c)
+set_target_properties(kitsu_js PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+target_include_directories(kitsu_js PUBLIC ${kitsu_api_dir}/native PRIVATE ${kitsu_api_dir}/quickjs)
+if (MSVC)
+    target_compile_options(kitsu_js PRIVATE /experimental:c11atomics /W0 /wd4244 /wd4267)
+    target_compile_definitions(kitsu_js PRIVATE _CRT_SECURE_NO_WARNINGS WIN32_LEAN_AND_MEAN)
+endif()
+target_include_directories(Telegram PRIVATE ${kitsu_api_dir}/native ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(Telegram PRIVATE kitsu_js)
+if (MSVC)
+    set_source_files_properties(
+        SourceFiles/kitsu/kitsu_plugins.cpp
+        SourceFiles/kitsu/kitsu_plugins_box.cpp
+        SourceFiles/kitsu/kitsu_bridge.cpp
+        PROPERTIES COMPILE_OPTIONS "/W3;/WX-")
+endif()
+
 set_target_properties(Telegram PROPERTIES AUTOMOC ON)
 
 target_link_libraries(Telegram
@@ -364,6 +394,12 @@ PRIVATE
     boxes/peers/verify_peers_box.h
     boxes/about_box.cpp
     boxes/about_box.h
+    kitsu/kitsu_bridge.cpp
+    kitsu/kitsu_bridge.h
+    kitsu/kitsu_plugins.cpp
+    kitsu/kitsu_plugins.h
+    kitsu/kitsu_plugins_box.cpp
+    kitsu/kitsu_plugins_box.h
     boxes/about_sponsored_box.cpp
     boxes/about_sponsored_box.h
     boxes/abstract_box.cpp

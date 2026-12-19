@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/application.h"
+#include "kitsu/kitsu_bridge.h" // KITSU
 
 #include "data/data_abstract_structure.h"
 #include "data/data_channel.h"
@@ -411,6 +412,7 @@ void Application::run() {
 	_windows.emplace(nullptr, std::make_unique<Window::Controller>());
 	setLastActiveWindow(_windows.front().second.get());
 	_windowInSettings = _lastActivePrimaryWindow = _lastActiveWindow;
+	Kitsu::Start(); // KITSU: plugin system
 
 	_domain->activeChanges(
 	) | rpl::on_next([=](not_null<Main::Account*> account) {
