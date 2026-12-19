@@ -32,7 +32,7 @@
   }
   function logError(where, e) {
     try {
-      callHost("log", { text: where + ": " + (e && e.stack ? e.stack : String(e)) });
+      callHost("log", { text: where + ": " + String(e) + (e && e.stack ? "\n" + e.stack : "") });
     } catch (ignored) {}
   }
 
