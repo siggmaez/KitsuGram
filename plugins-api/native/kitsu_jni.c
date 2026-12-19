@@ -1,5 +1,6 @@
 /* JNI glue for app.kitsugram.plugins.JsEngine (Android and host-side unit tests). All strings travel as UTF-8 byte[]. */
 #include <jni.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 

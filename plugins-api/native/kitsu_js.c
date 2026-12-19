@@ -37,9 +37,9 @@ static char *dup_str(const char *s) {
 
 void kitsu_free(void *ptr) { free(ptr); }
 
-static int interrupt_cb(JSRuntime *rt, void *opaque) {
+static int interrupt_cb(JSContext *ctx, void *opaque) {
     KitsuJs *js = (KitsuJs *)opaque;
-    (void)rt;
+    (void)ctx;
     if (js->deadline && now_ms() > js->deadline) {
         js->timed_out = 1;
         return 1;
