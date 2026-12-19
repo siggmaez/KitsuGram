@@ -103,7 +103,7 @@ jobs:
         id: cache-third-party
         with:
           path: ${{ env.TBUILD }}\ThirdParty
-          key: ${{ runner.os }}-x64-third-party-${{ env.CACHE_KEY }}
+          key: ${{ runner.os }}-x64-third-party-${{ env.CACHE_KEY }}-restore
           restore-keys: ${{ runner.os }}-x64-third-party-
 
       - name: Libraries cache.
@@ -111,7 +111,7 @@ jobs:
         id: cache-libs
         with:
           path: ${{ env.TBUILD }}\Libraries
-          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}
+          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-restore
           restore-keys: ${{ runner.os }}-x64-libs-
 
       # Resumable: if this step hits its time limit, the caches below are still saved and the next run continues.
@@ -125,7 +125,7 @@ jobs:
           call tdesktop\Telegram\build\prepare\win.bat silent
 
       - name: Save ThirdParty cache.
-        if: always() && steps.cache-third-party.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
@@ -138,7 +138,7 @@ jobs:
         run: bash "$TBUILD/tdesktop/Telegram/build/libraries_prune.sh" "$TBUILD/Libraries/win64" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
 
       - name: Save Libraries cache.
-        if: always() && steps.cache-libs.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
