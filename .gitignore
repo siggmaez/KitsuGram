@@ -1,0 +1,14 @@
+.gradle/
+build/
+.idea/
+*.iml
+local.properties
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+# TDLib binaries are downloaded from the GitHub Release (see scripts/fetch-tdlib.sh)
+core/libs/
+androidApp/src/main/jniLibs/
+desktopApp/resources/windows-x64/*.dll
