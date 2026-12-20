@@ -37,7 +37,15 @@ public final class KitsuPrefs {
     }
 
     public static boolean get(String key) {
-        return p().getBoolean(key, false);
+        return p().getBoolean(key, KEEP_DELETED.equals(key)); // keeping deleted messages is on by default
+    }
+
+    public static int currentStyle() {
+        return p().getInt("style", -1);
+    }
+
+    public static void setCurrentStyle(int style) {
+        p().edit().putInt("style", style).apply();
     }
 
     public static void set(String key, boolean value) {

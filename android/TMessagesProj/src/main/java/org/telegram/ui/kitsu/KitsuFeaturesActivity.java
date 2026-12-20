@@ -1,5 +1,5 @@
 /*
- * KitsuGram: "KitsuGram features" screen (ghost mode, deleted messages). New file.
+ * KitsuGram: "KitsuGram" mod settings screen, split into sections. New file.
  * Licensed under GNU GPL v. 2 or later, like Telegram for Android.
  */
 package org.telegram.ui.kitsu;
@@ -19,18 +19,35 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
+import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class KitsuFeaturesActivity extends BaseFragment {
 
-    private static final int ROW_GHOST_ALL = 0, ROW_ONLINE = 1, ROW_TYPING = 2, ROW_READ = 3, ROW_STORIES = 4,
-            ROW_VIEWS = 5, ROW_GHOST_INFO = 6, ROW_KEEP = 7, ROW_ALPHA = 8, ROW_CLEAR = 9, ROW_DEL_INFO = 10, ROW_STYLE_M3E = 11, ROW_STYLE_GLASS = 12, ROW_STYLE_FLUENT = 13, ROW_STYLE_INFO = 14, ROW_COUNT = 15;
+    private static final int T_HEADER = 0, T_CHECK = 1, T_VALUE = 2, T_SHADOW = 3, T_INFO = 4, T_ACTION = 5;
+
+    private static class Row {
+        int type;
+        String title;
+        String subtitle;
+        String key;          // prefs key for T_CHECK
+        Runnable onClick;    // for T_VALUE / T_ACTION
+        boolean last;        // no divider
+    }
 
     private RecyclerListView listView;
     private ListAdapter adapter;
+    private final List<Row> rows = new ArrayList<>();
 
     public static String title() {
         return t("Функции KitsuGram", "KitsuGram features");
@@ -64,72 +81,135 @@ public class KitsuFeaturesActivity extends BaseFragment {
             }
         });
         FrameLayout frameLayout = new FrameLayout(context);
+        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         fragmentView = frameLayout;
         listView = new RecyclerListView(context);
-        listView.setSectionsDrawBackground(true);
-        listView.setSections();
         listView.setLayoutManager(new LinearLayoutManager(context));
         listView.setVerticalScrollBarEnabled(false);
+        buildRows();
         listView.setAdapter(adapter = new ListAdapter(context));
-        listView.setOnItemClickListener((view, position) -> onRowClicked(position));
+        listView.setOnItemClickListener((view, position) -> onRowClicked(view, position));
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         return fragmentView;
     }
 
-    private static String keyOf(int row) {
-        switch (row) {
-            case ROW_ONLINE: return KitsuPrefs.GHOST_ONLINE;
-            case ROW_TYPING: return KitsuPrefs.GHOST_TYPING;
-            case ROW_READ: return KitsuPrefs.GHOST_READ;
-            case ROW_STORIES: return KitsuPrefs.GHOST_STORIES;
-            case ROW_VIEWS: return KitsuPrefs.GHOST_VIEWS;
-            case ROW_KEEP: return KitsuPrefs.KEEP_DELETED;
-            default: return null;
-        }
+    // ---- rows ---------------------------------------------------------------
+
+    private Row add(int type, String title, String subtitle, String key, Runnable onClick, boolean last) {
+        Row r = new Row();
+        r.type = type;
+        r.title = title;
+        r.subtitle = subtitle;
+        r.key = key;
+        r.onClick = onClick;
+        r.last = last;
+        rows.add(r);
+        return r;
     }
 
-    private void onRowClicked(int row) {
-        if (row >= ROW_STYLE_M3E && row <= ROW_STYLE_FLUENT) {
-            boolean ok = KitsuStyles.apply(row - ROW_STYLE_M3E);
-            if (getParentActivity() != null && !ok) {
-                Toast.makeText(getParentActivity(), t("Не удалось применить стиль", "Could not apply the style"), Toast.LENGTH_SHORT).show();
-            }
-            return;
-        }
-        if (row == ROW_GHOST_ALL) {
-            KitsuPrefs.setGhostAll(!KitsuPrefs.ghostAll());
-            adapter.notifyDataSetChanged();
-            return;
-        }
-        String key = keyOf(row);
-        if (key != null) {
-            KitsuPrefs.set(key, !KitsuPrefs.get(key));
-            adapter.notifyDataSetChanged();
-            return;
-        }
-        if (row == ROW_ALPHA && getParentActivity() != null) {
-            final int[] values = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
-            CharSequence[] labels = new CharSequence[values.length];
-            for (int i = 0; i < values.length; i++) {
-                labels[i] = values[i] + "%";
-            }
-            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
-            b.setTitle(t("Прозрачность удалённых сообщений", "Deleted messages opacity"));
-            b.setItems(labels, (d, which) -> {
-                KitsuPrefs.setDeletedAlphaPercent(values[which]);
-                adapter.notifyDataSetChanged();
-            });
-            showDialog(b.create());
-        } else if (row == ROW_CLEAR) {
+    private void buildRows() {
+        rows.clear();
+
+        add(T_HEADER, t("Режим призрака", "Ghost mode"), null, null, null, false);
+        add(T_CHECK, t("Включить всё", "Enable all"),
+                t("Скрыть всё из списка ниже", "Hide everything listed below"), "ghost_all", null, false);
+        add(T_CHECK, t("Скрывать «в сети»", "Hide online status"),
+                t("Собеседники видят «был(а) давно»", "Others see an old last-seen"), KitsuPrefs.GHOST_ONLINE, null, false);
+        add(T_CHECK, t("Скрывать «печатает»", "Hide typing"), null, KitsuPrefs.GHOST_TYPING, null, false);
+        add(T_CHECK, t("Не отмечать прочитанным", "No read receipts"),
+                t("Включая прослушивание голосовых и кружков", "Includes voice and round video"), KitsuPrefs.GHOST_READ, null, false);
+        add(T_CHECK, t("Не засчитывать просмотр историй", "Do not count story views"), null, KitsuPrefs.GHOST_STORIES, null, false);
+        add(T_CHECK, t("Не засчитывать просмотры постов", "Do not count post views"),
+                t("И в пересланных тоже", "Also in forwarded posts"), KitsuPrefs.GHOST_VIEWS, null, true);
+        add(T_SHADOW, null, null, null, null, false);
+
+        add(T_HEADER, t("Удалённые сообщения", "Deleted messages"), null, null, null, false);
+        add(T_CHECK, t("Сохранять удалённые", "Keep deleted messages"),
+                t("Остаются в чате, рядом со временем — корзина", "Stay in the chat with a trash mark by the time"),
+                KitsuPrefs.KEEP_DELETED, null, false);
+        add(T_VALUE, t("Прозрачность удалённых", "Deleted messages opacity"), KitsuPrefs.deletedAlphaPercent() + "%", null, this::pickAlpha, false);
+        add(T_ACTION, t("Сбросить метки удалённых", "Clear deleted marks"), null, null, () -> {
             KitsuPrefs.clearDeleted();
-            if (getParentActivity() != null) {
-                Toast.makeText(getParentActivity(), t("Метки удалённых сообщений сброшены", "Deleted-message marks cleared"), Toast.LENGTH_SHORT).show();
-            }
+            toast(t("Метки сброшены", "Marks cleared"));
+        }, true);
+        add(T_SHADOW, null, null, null, null, false);
+
+        add(T_HEADER, t("Оформление", "Appearance"), null, null, null, false);
+        for (int s = 0; s < KitsuStyles.COUNT; s++) {
+            final int style = s;
+            add(T_VALUE, KitsuStyles.title(style),
+                    KitsuPrefs.currentStyle() == style ? t("Активен", "Active") : t("Применить", "Apply"),
+                    null, () -> applyStyle(style), s == KitsuStyles.COUNT - 1);
+        }
+        add(T_INFO, t("Стиль меняет не только цвета: форму пузырей, плотность списка чатов, фон чата и панели. Liquid Glass использует полупрозрачные поверхности; настоящего размытия фона пока нет.",
+                "A style changes more than colours: bubble shape, chat list density, chat background and panels. Liquid Glass uses translucent surfaces; real background blur is not available yet."),
+                null, null, null, false);
+
+        add(T_HEADER, t("Расширения", "Extensions"), null, null, null, false);
+        add(T_ACTION, PluginsActivity.title(), null, null, () -> presentFragment(new PluginsActivity()), false);
+        add(T_ACTION, KitsuAbout.title(), null, null, () -> KitsuAbout.show(this), true);
+        add(T_SHADOW, null, null, null, null, false);
+    }
+
+    private void toast(String s) {
+        if (getParentActivity() != null) {
+            Toast.makeText(getParentActivity(), s, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private static String onOff(boolean on) {
-        return on ? t("Вкл", "On") : t("Выкл", "Off");
+    private void pickAlpha() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] values = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
+        CharSequence[] labels = new CharSequence[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] + "%";
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+        b.setTitle(t("Прозрачность удалённых сообщений", "Deleted messages opacity"));
+        b.setItems(labels, (d, which) -> {
+            KitsuPrefs.setDeletedAlphaPercent(values[which]);
+            buildRows();
+            adapter.notifyDataSetChanged();
+        });
+        showDialog(b.create());
+    }
+
+    private void applyStyle(int style) {
+        if (!KitsuStyles.apply(style)) {
+            toast(t("Не удалось применить стиль", "Could not apply the style"));
+            return;
+        }
+        KitsuPrefs.setCurrentStyle(style);
+        buildRows();
+        adapter.notifyDataSetChanged();
+    }
+
+    private boolean isChecked(String key) {
+        if ("ghost_all".equals(key)) {
+            return KitsuPrefs.ghostAll();
+        }
+        return KitsuPrefs.get(key);
+    }
+
+    private void onRowClicked(View view, int position) {
+        Row r = rows.get(position);
+        if (r.type == T_CHECK) {
+            boolean now = !isChecked(r.key);
+            if ("ghost_all".equals(r.key)) {
+                KitsuPrefs.setGhostAll(now);
+                adapter.notifyDataSetChanged();
+            } else {
+                KitsuPrefs.set(r.key, now);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(now);
+                }
+                adapter.notifyDataSetChanged();
+            }
+        } else if (r.onClick != null) {
+            r.onClick.run();
+        }
     }
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
@@ -141,23 +221,48 @@ public class KitsuFeaturesActivity extends BaseFragment {
 
         @Override
         public int getItemCount() {
-            return ROW_COUNT;
+            return rows.size();
         }
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            return holder.getItemViewType() == 0;
+            int t = holder.getItemViewType();
+            return t == T_CHECK || t == T_VALUE || t == T_ACTION;
         }
 
         @Override
         public int getItemViewType(int position) {
-            return position == ROW_GHOST_INFO || position == ROW_DEL_INFO || position == ROW_STYLE_INFO ? 1 : 0;
+            return rows.get(position).type;
         }
 
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View view = viewType == 1 ? new TextInfoPrivacyCell(context) : new TextSettingsCell(context);
+            View view;
+            switch (viewType) {
+                case T_HEADER:
+                    view = new HeaderCell(context);
+                    view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    break;
+                case T_CHECK:
+                    view = new TextCheckCell(context);
+                    view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    break;
+                case T_VALUE:
+                    view = new TextSettingsCell(context);
+                    view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    break;
+                case T_SHADOW:
+                    view = new ShadowSectionCell(context);
+                    break;
+                case T_INFO:
+                    view = new TextInfoPrivacyCell(context);
+                    break;
+                default:
+                    view = new TextCell(context);
+                    view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    break;
+            }
             view.setLayoutParams(new RecyclerView.LayoutParams(
                     RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
             return new RecyclerListView.Holder(view);
@@ -165,54 +270,29 @@ public class KitsuFeaturesActivity extends BaseFragment {
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-            if (holder.getItemViewType() == 1) {
-                ((TextInfoPrivacyCell) holder.itemView).setText(position == ROW_STYLE_INFO
-                        ? t("Стиль — это цветовая тема плюс скругление пузырей. «Liquid Glass» использует полупрозрачные пузыри; настоящего размытия фона в приложении пока нет.",
-                        "A style is a colour theme plus bubble corner radius. Liquid Glass uses translucent bubbles; real background blur is not available yet.")
-                        : position == ROW_GHOST_INFO
-                        ? t("Режим призрака: собеседники не видят, что вы в сети, что вы печатаете и что прочитали сообщение. Просмотры историй и просмотры постов (в том числе пересланных) не засчитываются. Сообщения и так отображаются у вас как прочитанные.",
-                        "Ghost mode: others cannot see that you are online, typing, or that you read their messages. Story views and post views (including forwarded posts) are not counted. Messages still look read on your side.")
-                        : t("Удалённые собеседником сообщения остаются в чате, если они уже были загружены на устройство. Рядом со временем стоит значок корзины.",
-                        "Messages deleted by others stay in the chat if they were already on this device. A trash mark is shown next to the time."));
-                return;
-            }
-            TextSettingsCell cell = (TextSettingsCell) holder.itemView;
-            switch (position) {
-                case ROW_GHOST_ALL:
-                    cell.setTextAndValue(t("Режим призрака", "Ghost mode"), onOff(KitsuPrefs.ghostAll()), false, true);
+            Row r = rows.get(position);
+            switch (r.type) {
+                case T_HEADER:
+                    ((HeaderCell) holder.itemView).setText(r.title);
                     break;
-                case ROW_ONLINE:
-                    cell.setTextAndValue(t("Скрывать «в сети»", "Hide online status"), onOff(KitsuPrefs.ghostOnline()), false, true);
+                case T_CHECK: {
+                    TextCheckCell c = (TextCheckCell) holder.itemView;
+                    boolean on = isChecked(r.key);
+                    if (r.subtitle != null) {
+                        c.setTextAndValueAndCheck(r.title, r.subtitle, on, true, !r.last);
+                    } else {
+                        c.setTextAndCheck(r.title, on, !r.last);
+                    }
                     break;
-                case ROW_TYPING:
-                    cell.setTextAndValue(t("Скрывать «печатает»", "Hide typing"), onOff(KitsuPrefs.ghostTyping()), false, true);
+                }
+                case T_VALUE:
+                    ((TextSettingsCell) holder.itemView).setTextAndValue(r.title, r.subtitle, false, !r.last);
                     break;
-                case ROW_READ:
-                    cell.setTextAndValue(t("Не отмечать прочитанным", "Do not send read receipts"), onOff(KitsuPrefs.ghostRead()), false, true);
+                case T_INFO:
+                    ((TextInfoPrivacyCell) holder.itemView).setText(r.title);
                     break;
-                case ROW_STORIES:
-                    cell.setTextAndValue(t("Не засчитывать просмотр историй", "Do not count story views"), onOff(KitsuPrefs.ghostStories()), false, true);
-                    break;
-                case ROW_VIEWS:
-                    cell.setTextAndValue(t("Не засчитывать просмотры постов", "Do not count post views"), onOff(KitsuPrefs.ghostViews()), false, false);
-                    break;
-                case ROW_KEEP:
-                    cell.setTextAndValue(t("Сохранять удалённые сообщения", "Keep deleted messages"), onOff(KitsuPrefs.keepDeleted()), false, true);
-                    break;
-                case ROW_ALPHA:
-                    cell.setTextAndValue(t("Прозрачность удалённых", "Deleted messages opacity"), KitsuPrefs.deletedAlphaPercent() + "%", false, true);
-                    break;
-                case ROW_STYLE_M3E:
-                    cell.setTextAndValue("Material 3 Expressive", t("Применить", "Apply"), false, true);
-                    break;
-                case ROW_STYLE_GLASS:
-                    cell.setTextAndValue("Liquid Glass", t("Применить", "Apply"), false, true);
-                    break;
-                case ROW_STYLE_FLUENT:
-                    cell.setTextAndValue("Fluent", t("Применить", "Apply"), false, false);
-                    break;
-                case ROW_CLEAR:
-                    cell.setText(t("Сбросить метки удалённых", "Clear deleted marks"), false);
+                case T_ACTION:
+                    ((TextCell) holder.itemView).setText(r.title, !r.last);
                     break;
                 default:
                     break;
