@@ -27,7 +27,7 @@ import org.telegram.ui.Components.RecyclerListView;
 public class KitsuFeaturesActivity extends BaseFragment {
 
     private static final int ROW_GHOST_ALL = 0, ROW_ONLINE = 1, ROW_TYPING = 2, ROW_READ = 3, ROW_STORIES = 4,
-            ROW_VIEWS = 5, ROW_GHOST_INFO = 6, ROW_KEEP = 7, ROW_ALPHA = 8, ROW_CLEAR = 9, ROW_DEL_INFO = 10, ROW_COUNT = 11;
+            ROW_VIEWS = 5, ROW_GHOST_INFO = 6, ROW_KEEP = 7, ROW_ALPHA = 8, ROW_CLEAR = 9, ROW_DEL_INFO = 10, ROW_STYLE_M3E = 11, ROW_STYLE_GLASS = 12, ROW_STYLE_FLUENT = 13, ROW_STYLE_INFO = 14, ROW_COUNT = 15;
 
     private RecyclerListView listView;
     private ListAdapter adapter;
@@ -89,6 +89,13 @@ public class KitsuFeaturesActivity extends BaseFragment {
     }
 
     private void onRowClicked(int row) {
+        if (row >= ROW_STYLE_M3E && row <= ROW_STYLE_FLUENT) {
+            boolean ok = KitsuStyles.apply(row - ROW_STYLE_M3E);
+            if (getParentActivity() != null && !ok) {
+                Toast.makeText(getParentActivity(), t("Не удалось применить стиль", "Could not apply the style"), Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         if (row == ROW_GHOST_ALL) {
             KitsuPrefs.setGhostAll(!KitsuPrefs.ghostAll());
             adapter.notifyDataSetChanged();
@@ -144,7 +151,7 @@ public class KitsuFeaturesActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            return position == ROW_GHOST_INFO || position == ROW_DEL_INFO ? 1 : 0;
+            return position == ROW_GHOST_INFO || position == ROW_DEL_INFO || position == ROW_STYLE_INFO ? 1 : 0;
         }
 
         @NonNull
@@ -159,7 +166,10 @@ public class KitsuFeaturesActivity extends BaseFragment {
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             if (holder.getItemViewType() == 1) {
-                ((TextInfoPrivacyCell) holder.itemView).setText(position == ROW_GHOST_INFO
+                ((TextInfoPrivacyCell) holder.itemView).setText(position == ROW_STYLE_INFO
+                        ? t("Стиль — это цветовая тема плюс скругление пузырей. «Liquid Glass» использует полупрозрачные пузыри; настоящего размытия фона в приложении пока нет.",
+                        "A style is a colour theme plus bubble corner radius. Liquid Glass uses translucent bubbles; real background blur is not available yet.")
+                        : position == ROW_GHOST_INFO
                         ? t("Режим призрака: собеседники не видят, что вы в сети, что вы печатаете и что прочитали сообщение. Просмотры историй и просмотры постов (в том числе пересланных) не засчитываются. Сообщения и так отображаются у вас как прочитанные.",
                         "Ghost mode: others cannot see that you are online, typing, or that you read their messages. Story views and post views (including forwarded posts) are not counted. Messages still look read on your side.")
                         : t("Удалённые собеседником сообщения остаются в чате, если они уже были загружены на устройство. Рядом со временем стоит значок корзины.",
@@ -191,6 +201,15 @@ public class KitsuFeaturesActivity extends BaseFragment {
                     break;
                 case ROW_ALPHA:
                     cell.setTextAndValue(t("Прозрачность удалённых", "Deleted messages opacity"), KitsuPrefs.deletedAlphaPercent() + "%", false, true);
+                    break;
+                case ROW_STYLE_M3E:
+                    cell.setTextAndValue("Material 3 Expressive", t("Применить", "Apply"), false, true);
+                    break;
+                case ROW_STYLE_GLASS:
+                    cell.setTextAndValue("Liquid Glass", t("Применить", "Apply"), false, true);
+                    break;
+                case ROW_STYLE_FLUENT:
+                    cell.setTextAndValue("Fluent", t("Применить", "Apply"), false, false);
                     break;
                 case ROW_CLEAR:
                     cell.setText(t("Сбросить метки удалённых", "Clear deleted marks"), false);
