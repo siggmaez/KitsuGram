@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "api/api_send_progress.h"
+#include "kitsu/kitsu_prefs.h" // KITSU
 
 #include "apiwrap.h"
 #include "base/unixtime.h"
@@ -109,6 +110,9 @@ bool SendProgressManager::updated(const Key &key, bool doing) {
 }
 
 void SendProgressManager::send(const Key &key, int progress) {
+	if (Kitsu::GhostTyping()) { // KITSU
+		return;
+	}
 	if (skipRequest(key)) {
 		return;
 	}

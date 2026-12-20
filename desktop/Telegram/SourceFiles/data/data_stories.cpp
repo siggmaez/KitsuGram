@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_stories.h"
+#include "kitsu/kitsu_prefs.h" // KITSU
 
 #include "apiwrap.h"
 #include "base/const_string.h"
@@ -1470,6 +1471,10 @@ void Stories::sendMarkAsReadRequest(
 		checkQuitPreventFinished();
 	};
 
+	if (Kitsu::GhostStories()) { // KITSU
+		finish();
+		return;
+	}
 	const auto api = &_owner->session().api();
 	api->request(MTPstories_ReadStories(
 		peer->input(),
@@ -1500,6 +1505,10 @@ void Stories::sendMarkAsReadRequests() {
 }
 
 void Stories::sendIncrementViewsRequests() {
+	if (Kitsu::GhostStories()) { // KITSU
+		_incrementViewsPending.clear();
+		return;
+	}
 	if (_incrementViewsPending.empty()) {
 		return;
 	}

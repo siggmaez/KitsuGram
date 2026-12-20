@@ -5,6 +5,7 @@ Licensed under GPLv3 like Telegram Desktop.
 #include "kitsu/kitsu_plugins_box.h"
 
 #include "kitsu/kitsu_plugins.h"
+#include "kitsu/kitsu_prefs.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/layers/generic_box.h"
 #include "ui/text/text_utilities.h"
@@ -157,6 +158,11 @@ void PluginsBox(not_null<Ui::GenericBox*> box) {
 				nullptr,
 				T(u"\u041f\u0430\u043f\u043a\u0430 \u043f\u043b\u0430\u0433\u0438\u043d\u0430"_q, u"Plugin folder"_q)));
 		});
+	addLink(FeaturesTitle() + u"\u2026"_q, [=] {
+		const auto delegate = box->getDelegate();
+		box->closeBox();
+		delegate->show(Box(FeaturesBox));
+	});
 	Ui::AddSkip(layout);
 
 	const auto plugins = Plugins::Instance().list();

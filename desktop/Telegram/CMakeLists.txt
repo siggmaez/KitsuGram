@@ -118,6 +118,7 @@ if (MSVC)
         SourceFiles/kitsu/kitsu_plugins.cpp
         SourceFiles/kitsu/kitsu_plugins_box.cpp
         SourceFiles/kitsu/kitsu_bridge.cpp
+        SourceFiles/kitsu/kitsu_prefs.cpp
         PROPERTIES COMPILE_OPTIONS "/W3;/WX-")
 endif()
 
@@ -402,6 +403,8 @@ PRIVATE
     kitsu/kitsu_bridge.cpp
     kitsu/kitsu_bridge.h
     kitsu/kitsu_plugins.cpp
+    kitsu/kitsu_prefs.cpp
+    kitsu/kitsu_prefs.h
     kitsu/kitsu_plugins.h
     kitsu/kitsu_plugins_box.cpp
     kitsu/kitsu_plugins_box.h

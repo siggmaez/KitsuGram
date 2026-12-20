@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "apiwrap.h"
+#include "kitsu/kitsu_prefs.h" // KITSU
 
 #include "api/api_ai_compose_styles.h"
 #include "api/api_attached_stickers.h"
@@ -1567,6 +1568,9 @@ void ApiWrap::markContentsRead(
 		} else {
 			markedIds.push_back(MTP_int(item->id));
 		}
+	}
+	if (Kitsu::GhostRead()) { // KITSU
+		return;
 	}
 	if (!markedIds.isEmpty()) {
 		request(MTPmessages_ReadMessageContents(

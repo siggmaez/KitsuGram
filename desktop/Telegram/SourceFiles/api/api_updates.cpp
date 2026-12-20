@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "api/api_updates.h"
+#include "kitsu/kitsu_prefs.h" // KITSU
 
 #include "api/api_ai_compose_styles.h"
 #include "api/api_authorizations.h"
@@ -1104,9 +1105,10 @@ void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
 		}
 	}
 	auto ms = crl::now();
-	if (isOnline != _lastWasOnline
+	if (!Kitsu::GhostOnline() // KITSU
+		&& (isOnline != _lastWasOnline
 		|| (isOnline && _lastSetOnline + config.onlineUpdatePeriod <= ms)
-		|| (isOnline && gotOtherOffline)) {
+		|| (isOnline && gotOtherOffline))) {
 		api().request(base::take(_onlineRequest)).cancel();
 
 		_lastWasOnline = isOnline;
