@@ -1,0 +1,70 @@
+name: Make patch
+
+# Builds signed update patches between two earlier CI runs:
+#   Android: KitsuGram-<from>-to-<to>.tgapatch   (delta of the APK)
+#   Windows: KitsuGram-<from>-to-<to>.tgpcpatch  (delta of KitsuGram.exe)
+# Run ids are in the URL of a run: .../actions/runs/<id>. Fill only the pair you need.
+on:
+  workflow_dispatch:
+    inputs:
+      android_from_run:
+        description: "Android: run id of the version installed on the phone"
+        default: ""
+      android_to_run:
+        description: "Android: run id of the new version"
+        default: ""
+      windows_from_run:
+        description: "Windows: run id of the version installed on the PC"
+        default: ""
+      windows_to_run:
+        description: "Windows: run id of the new version"
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGN_KEY: ${{ secrets.KG_PATCH_SIGN_KEY }}
+      A_FROM: ${{ inputs.android_from_run }}
+      A_TO: ${{ inputs.android_to_run }}
+      W_FROM: ${{ inputs.windows_from_run }}
+      W_TO: ${{ inputs.windows_to_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the delta tool and load the signing key
+        run: |
+          gcc -O2 -o kgdiff tools/kgpatch/kgdiff.c
+          test -n "$SIGN_KEY" || { echo "secret KG_PATCH_SIGN_KEY is missing"; exit 1; }
+          printf '%s\n' "$SIGN_KEY" > sign-key.pem
+          mkdir -p out
+      - name: Android patch
+        if: inputs.android_from_run != '' && inputs.android_to_run != ''
+        run: |
+          gh run download "$A_FROM" -R "$GITHUB_REPOSITORY" -n KitsuGram-android-debug -D a-from
+          gh run download "$A_TO" -R "$GITHUB_REPOSITORY" -n KitsuGram-android-debug -D a-to
+          F=$(gh run view "$A_FROM" -R "$GITHUB_REPOSITORY" --json headSha -q '.headSha[0:7]')
+          T=$(gh run view "$A_TO" -R "$GITHUB_REPOSITORY" --json headSha -q '.headSha[0:7]')
+          python3 tools/kgpatch/make_patch.py android a-from/app.apk a-to/app.apk "out/KitsuGram-$F-to-$T.tgapatch" "$F" "$T" sign-key.pem ./kgdiff
+      - name: Windows patch
+        if: inputs.windows_from_run != '' && inputs.windows_to_run != ''
+        run: |
+          gh run download "$W_FROM" -R "$GITHUB_REPOSITORY" -n KitsuGram-windows-x64 -D w-from
+          gh run download "$W_TO" -R "$GITHUB_REPOSITORY" -n KitsuGram-windows-x64 -D w-to
+          python3 -c "import zipfile; zipfile.ZipFile('w-from/KitsuGram-windows-x64.zip').extract('KitsuGram/KitsuGram.exe','w-from/x')"
+          python3 -c "import zipfile; zipfile.ZipFile('w-to/KitsuGram-windows-x64.zip').extract('KitsuGram/KitsuGram.exe','w-to/x')"
+          F=$(gh run view "$W_FROM" -R "$GITHUB_REPOSITORY" --json headSha -q '.headSha[0:7]')
+          T=$(gh run view "$W_TO" -R "$GITHUB_REPOSITORY" --json headSha -q '.headSha[0:7]')
+          python3 tools/kgpatch/make_patch.py windows w-from/x/KitsuGram/KitsuGram.exe w-to/x/KitsuGram/KitsuGram.exe "out/KitsuGram-$F-to-$T.tgpcpatch" "$F" "$T" sign-key.pem ./kgdiff
+      - name: Remove the key
+        if: always()
+        run: rm -f sign-key.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KitsuGram-patches
+          path: out/*
+          if-no-files-found: error

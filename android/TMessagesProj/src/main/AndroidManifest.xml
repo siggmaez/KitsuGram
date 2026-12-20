@@ -743,6 +743,7 @@
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="org.telegram.messenger.chromecast.ChromecastOptionsProvider" />
 
+        <receiver android:name="org.telegram.ui.kitsu.KitsuInstallReceiver" android:exported="false" /> <!-- KITSU -->
     </application>
 
 </manifest>

@@ -3,7 +3,7 @@ name: Tests
 # Unit tests of the plugin engine: the real native QuickJS sandbox is compiled for the runner and driven from JUnit.
 on:
   push:
-    paths: ['plugins-api/**', '.github/workflows/tests.yml']
+    paths: ['plugins-api/**', 'tools/kgpatch/**', '.github/workflows/tests.yml']
   workflow_dispatch:
 
 concurrency:
@@ -35,11 +35,36 @@ jobs:
           curl -sfL -o build/libs/json.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
       - name: Compile
         run: |
-          javac -d build/classes -cp build/libs/json.jar plugins-api/java/app/kitsugram/plugins/*.java
-          javac -d build/test-classes -cp build/classes:build/libs/junit.jar:build/libs/json.jar plugins-api/java-test/app/kitsugram/plugins/*.java
+          javac -d build/classes -cp build/libs/json.jar plugins-api/java/app/kitsugram/plugins/*.java plugins-api/java/app/kitsugram/update/*.java
+          javac -d build/test-classes -cp build/classes:build/libs/junit.jar:build/libs/json.jar plugins-api/java-test/app/kitsugram/plugins/*.java plugins-api/java-test/app/kitsugram/update/*.java
       - name: Run tests
         run: |
           java -Dkitsujs.path="$PWD/build/libkitsujs.so" -Dkitsu.repo="$PWD" \
             -jar build/libs/junit.jar execute \
             -cp build/classes:build/test-classes:build/libs/json.jar \
             --scan-classpath build/test-classes --fail-if-no-tests
+      - name: Patch round trip (kgdiff + make_patch.py + PatchApplier + signature)
+        run: |
+          gcc -O2 -o build/kgdiff tools/kgpatch/kgdiff.c
+          python3 - <<'PY'
+          import os, random
+          random.seed(7)
+          old = bytearray(random.randbytes(3_000_000))
+          new = bytearray(old)
+          new[100000:100000] = b"INSERTED-" * 500          # shifts the rest
+          new[2000000:2000100] = random.randbytes(100)      # changed bytes
+          new += random.randbytes(5000)                     # appended
+          open("build/old.bin", "wb").write(old)
+          open("build/new.bin", "wb").write(new)
+          PY
+          openssl ecparam -genkey -name prime256v1 -noout -out build/test-key.pem
+          python3 tools/kgpatch/make_patch.py android build/old.bin build/new.bin build/t.tgapatch 1 2 build/test-key.pem build/kgdiff
+          ls -l build/old.bin build/new.bin build/t.tgapatch
+          test "$(stat -c%s build/t.tgapatch)" -lt 200000
+          export KG_PUBKEY_B64="$(openssl pkey -in build/test-key.pem -pubout -outform DER | base64 -w0)"
+          java -cp build/classes app.kitsugram.update.PatchApplier build/old.bin build/t.tgapatch build/out.bin 1
+          cmp build/new.bin build/out.bin
+          # a patch signed with another key must be rejected
+          openssl ecparam -genkey -name prime256v1 -noout -out build/other-key.pem
+          python3 tools/kgpatch/make_patch.py android build/old.bin build/new.bin build/bad.tgapatch 1 2 build/other-key.pem build/kgdiff
+          if java -cp build/classes app.kitsugram.update.PatchApplier build/old.bin build/bad.tgapatch build/out2.bin 1; then echo "bad signature accepted"; exit 1; fi

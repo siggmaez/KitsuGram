@@ -4,7 +4,10 @@
  */
 package org.telegram.ui.kitsu;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -145,10 +148,43 @@ public class KitsuFeaturesActivity extends BaseFragment {
                 "A style changes more than colours: bubble shape, chat list density, chat background and panels. Liquid Glass uses translucent surfaces; real background blur is not available yet."),
                 null, null, null, false);
 
+        add(T_HEADER, t("Обновление", "Update"), null, null, null, false);
+        add(T_ACTION, t("Обновить из патча (.tgapatch)…", "Update from a patch (.tgapatch)…"), null, null, this::pickPatch, true);
+        add(T_INFO, t("Патч — небольшой файл с разницей между версиями. Он проверяется подписью выпуска и применяется к установленному приложению; затем Android попросит подтвердить установку.",
+                "A patch is a small file with the difference between versions. It is checked against the release signature and applied to the installed app; Android then asks you to confirm the installation."),
+                null, null, null, false);
+
         add(T_HEADER, t("Расширения", "Extensions"), null, null, null, false);
         add(T_ACTION, PluginsActivity.title(), null, null, () -> presentFragment(new PluginsActivity()), false);
         add(T_ACTION, KitsuAbout.title(), null, null, () -> KitsuAbout.show(this), true);
         add(T_SHADOW, null, null, null, null, false);
+    }
+
+    private static final int REQUEST_PATCH = 4712;
+
+    private void pickPatch() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, REQUEST_PATCH);
+        } catch (Throwable e) {
+            toast(String.valueOf(e.getMessage()));
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_PATCH || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        Context context = getParentActivity();
+        if (context == null) {
+            return;
+        }
+        toast(t("Применяю патч…", "Applying the patch…"));
+        KitsuUpdater.applyAsync(context, uri, isRussian(), this::toast);
     }
 
     private void toast(String s) {
