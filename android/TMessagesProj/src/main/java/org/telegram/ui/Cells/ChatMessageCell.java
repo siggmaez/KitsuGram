@@ -15769,6 +15769,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
             }
         }
+        currentTimeString = org.telegram.ui.kitsu.KitsuPrefs.decorateTime(currentMessageObject, currentTimeString); // KITSU
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
@@ -17530,6 +17531,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @SuppressLint("WrongCall")
     @Override
     protected void onDraw(Canvas canvas) {
+        if (org.telegram.ui.kitsu.KitsuPrefs.isDeleted(currentMessageObject)) { // KITSU: kept deleted message, draw faded
+            int kitsuSave = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), org.telegram.ui.kitsu.KitsuPrefs.deletedAlpha255());
+            try {
+                drawInternal(canvas);
+            } finally {
+                canvas.restoreToCount(kitsuSave);
+            }
+            return;
+        }
         drawInternal(canvas);
     }
     public void drawInternal(Canvas canvas) {

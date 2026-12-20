@@ -840,6 +840,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
         items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
         items.add(SettingCell.Factory.of(90, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, org.telegram.ui.kitsu.KitsuAbout.title())); // KITSU
+        items.add(SettingCell.Factory.of(92, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_features, org.telegram.ui.kitsu.KitsuFeaturesActivity.title())); // KITSU
         items.add(SettingCell.Factory.of(91, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, org.telegram.ui.kitsu.PluginsActivity.title())); // KITSU
 
         if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
@@ -968,6 +969,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             case 90: // KITSU
                 org.telegram.ui.kitsu.KitsuAbout.show(this);
+                break;
+            case 92: // KITSU
+                presentFragment(new org.telegram.ui.kitsu.KitsuFeaturesActivity());
                 break;
             case 91: // KITSU
                 presentFragment(new org.telegram.ui.kitsu.PluginsActivity());

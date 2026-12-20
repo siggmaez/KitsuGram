@@ -170,7 +170,7 @@ jobs:
         run: |
           $out = "$env:TBUILD\tdesktop\out\Debug"
           New-Item -ItemType Directory -Force dist\KitsuGram | Out-Null
-          Copy-Item "$out\Telegram.exe" dist\KitsuGram\
+          Copy-Item "$out\Telegram.exe" dist\KitsuGram\KitsuGram.exe
           Copy-Item "$out\Updater.exe" dist\KitsuGram\ -ErrorAction SilentlyContinue
           Copy-Item desktop\LICENSE dist\KitsuGram\LICENSE.txt
           Compress-Archive -Path dist\KitsuGram -DestinationPath KitsuGram-windows-x64.zip
