@@ -1,0 +1,75 @@
+name: Release PC (for KitsuStore)
+
+# Publishes a GitHub release of the Windows build. KitsuStore reads releases through the GitHub API
+# (same scheme as KitsuneT-releases). Run it by hand: Actions -> "Release PC" -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      windows_run:
+        description: "Run id of the Windows build to publish (number in the run URL)"
+        required: true
+      previous_run:
+        description: "Run id of the previously released build: adds a .tgpcpatch update from it (optional)"
+        default: ""
+      version:
+        description: "Release tag/version, e.g. 1.0.0 (empty: pc-<commit>)"
+        default: ""
+      prerelease:
+        description: "Mark as beta"
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGN_KEY: ${{ secrets.KG_PATCH_SIGN_KEY }}
+      W_TO: ${{ inputs.windows_run }}
+      W_FROM: ${{ inputs.previous_run }}
+      VERSION: ${{ inputs.version }}
+      PRE: ${{ inputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the build
+        run: |
+          gh run download "$W_TO" -R "$GITHUB_REPOSITORY" -n KitsuGram-windows-x64 -D new
+          T=$(gh run view "$W_TO" -R "$GITHUB_REPOSITORY" --json headSha -q '.headSha[0:7]')
+          [ -n "$VERSION" ] || VERSION="pc-$T"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"; echo "T=$T" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp new/KitsuGram-windows-x64.zip out/KitsuGram-windows-x64.zip
+          python3 -c "import zipfile; zipfile.ZipFile('new/KitsuGram-windows-x64.zip').extract('KitsuGram/KitsuGram.exe','new/x')"
+          python3 - <<'PY'
+          import hashlib, json, os
+          def sha(p):
+              h = hashlib.sha256()
+              with open(p, "rb") as f:
+                  for c in iter(lambda: f.read(1 << 20), b""):
+                      h.update(c)
+              return h.hexdigest()
+          exe = "new/x/KitsuGram/KitsuGram.exe"
+          json.dump({"name": "KitsuGram", "platform": "windows", "version": os.environ["VERSION"], "commit": os.environ["T"],
+                     "zip": "KitsuGram-windows-x64.zip", "zip_sha256": sha("out/KitsuGram-windows-x64.zip"),
+                     "exe_sha256": sha(exe), "exe_size": os.path.getsize(exe)},
+                    open("out/KitsuGram.json", "w"), indent=1)
+          PY
+      - name: Patch from the previous build (optional)
+        if: inputs.previous_run != ''
+        run: |
+          gcc -O2 -o kgdiff tools/kgpatch/kgdiff.c
+          test -n "$SIGN_KEY" || { echo "secret KG_PATCH_SIGN_KEY is missing"; exit 1; }
+          printf '%s\n' "$SIGN_KEY" > sign-key.pem
+          gh run download "$W_FROM" -R "$GITHUB_REPOSITORY" -n KitsuGram-windows-x64 -D old
+          python3 -c "import zipfile; zipfile.ZipFile('old/KitsuGram-windows-x64.zip').extract('KitsuGram/KitsuGram.exe','old/x')"
+          F=$(gh run view "$W_FROM" -R "$GITHUB_REPOSITORY" --json headSha -q '.headSha[0:7]')
+          python3 tools/kgpatch/make_patch.py windows old/x/KitsuGram/KitsuGram.exe new/x/KitsuGram/KitsuGram.exe "out/KitsuGram-$F-to-$T.tgpcpatch" "$F" "$T" sign-key.pem ./kgdiff
+          rm -f sign-key.pem
+      - name: Publish the release
+        run: |
+          ARGS=""; [ "$PRE" = "true" ] && ARGS="--prerelease"
+          gh release create "$VERSION" out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "KitsuGram PC $VERSION" --notes "Windows build of commit $T. Update: Settings -> KitsuGram features -> Update from a patch (.tgpcpatch), or install the zip. KitsuStore reads this release." $ARGS

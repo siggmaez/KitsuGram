@@ -28,3 +28,6 @@ Tools: `tools/kgpatch/kgdiff.c` (rsync-style delta), `tools/kgpatch/make_patch.p
 
 ## Limits
 Android: the patch needs the installed APK to be byte-identical to the build the patch was made from (a normal install of the CI APK is). Windows: whole-exe delta; the exe is a Debug build, so patches are large when code moves around.
+
+## KitsuStore (PC)
+KitsuStore reads GitHub releases of this repository through the GitHub API, like the KitsuneT releases. Publish one with Actions -> "Release PC (for KitsuStore)": give the run id of the Windows build, optionally the run id of the previously released build (adds a `.tgpcpatch` from it) and a version. A release has `KitsuGram-windows-x64.zip`, `KitsuGram.json` (version, commit, SHA-256 of the zip and exe) and optionally `KitsuGram-<from>-to-<to>.tgpcpatch`. Hashes are also available from GitHub's own asset digests. Nothing is published automatically.
