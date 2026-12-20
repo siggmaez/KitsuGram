@@ -151,23 +151,24 @@ jobs:
           echo Libraries are not finished yet. The cache was saved, run the workflow again to continue.
           exit /b 1
 
-      - name: KitsuGram build (Release x64).
+      - name: KitsuGram build (Debug x64, like the official CI; Release link runs out of memory).
         run: |
           cd /d %TBUILD%\tdesktop\Telegram
           call configure.bat ^
           -G "Ninja Multi-Config" ^
           -D TDESKTOP_API_ID=%TDESKTOP_API_ID% ^
           -D TDESKTOP_API_HASH=%TDESKTOP_API_HASH% ^
-          -D CMAKE_CONFIGURATION_TYPES=Release ^
+          -D CMAKE_CONFIGURATION_TYPES=Debug ^
+          -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Release --parallel
+          cmake --build ..\out --config Debug --parallel
 
       - name: Package.
         shell: pwsh
         run: |
-          $out = "$env:TBUILD\tdesktop\out\Release"
+          $out = "$env:TBUILD\tdesktop\out\Debug"
           New-Item -ItemType Directory -Force dist\KitsuGram | Out-Null
           Copy-Item "$out\Telegram.exe" dist\KitsuGram\
           Copy-Item "$out\Updater.exe" dist\KitsuGram\ -ErrorAction SilentlyContinue
