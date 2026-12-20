@@ -111,6 +111,7 @@ target_link_libraries(Telegram PRIVATE kitsu_js)
 # KITSU: the CI runner (16 GB) runs out of memory linking Telegram.exe with full debug info (LNK1102).
 if (MSVC)
     target_link_options(Telegram PRIVATE $<$<CONFIG:Release>:/DEBUG:NONE>)
+    target_link_libraries(Telegram PRIVATE dnsapi) # QtNetwork (used by plugins' http.fetch) needs DnsQuery_W
 endif()
 if (MSVC)
     set_source_files_properties(
