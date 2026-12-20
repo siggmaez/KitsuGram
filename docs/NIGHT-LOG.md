@@ -9,8 +9,8 @@ Nothing is called "done" before a green run is seen.
 |---|---|---|
 | 1 | Android: green APK (no plugins yet) | **done** - run 50498621331, artifact `KitsuGram-android-debug` (73 MB) |
 | 2 | Android: plugin system + tests | **done** - run 50503956639, APK has `libkitsujs.so` + runtime; checked in an x86_64 emulator (API 34): app starts, a probe plugin runs, an infinite loop is stopped by the timeout. The Plugins screen needs a logged-in account, not checked |
-| 3 | Windows: green build | **in progress** (libraries step needed fixes, see below) |
-| 4 | Windows: plugin system | code pushed together with the baseline, build **in progress** |
+| 3 | Windows: green build | **done** - run 50575037071, artifact `KitsuGram-windows-x64` (zip, `Telegram.exe` Debug build ~600 MB). Release link fails with LNK1102 (out of memory) on the free runner, so Debug is built like in the official CI |
+| 4 | Windows: plugin system | **done** (builds, starts, a probe plugin runs and an infinite loop is stopped by the timeout, checked on a PC). The Plugins box (About dialog -> Plugins) and message/send bridge compile, but the UI needs a logged-in account and was not clicked through |
 | 5 | Branding (spare Android icons, tray icons, exe name) | not started (only after 2-4 are green) |
 
 ## Runs
@@ -24,6 +24,8 @@ Nothing is called "done" before a green run is seen.
 * Windows #5: https://github.com/siggmaez/KitsuGram/actions/runs/50529230235 - libraries OK, all 2536 compile steps OK (plugin code compiles), failed at link: `LNK1102 out of memory`.
 * Windows #6: cancelled, same cache problem (save step skipped because the restore step hit the old key exactly).
 * Windows #7: https://github.com/siggmaez/KitsuGram/actions/runs/50549932612 - release link without debug info (`/DEBUG:NONE`), caches now restored by prefix and always saved under a unique key.
+* Windows #8 (Debug, no dnsapi): failed at link, `DnsQuery_W` unresolved -> `dnsapi.lib`.
+* Windows #9: https://github.com/siggmaez/KitsuGram/actions/runs/50575037071 - **green**, artifact `KitsuGram-windows-x64`.
 * Tests (plugin engine): all green, see Actions -> Tests
 
 ## Errors and fixes
