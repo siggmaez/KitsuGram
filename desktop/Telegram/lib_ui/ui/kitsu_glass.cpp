@@ -6,6 +6,7 @@ Licensed under GPLv3 like Telegram Desktop.
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>
+#include <QtGui/QPainterPath>
 #include <QtGui/QPixmap>
 
 #include <algorithm>
