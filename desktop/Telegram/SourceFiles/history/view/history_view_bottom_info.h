@@ -61,6 +61,7 @@ public:
 		EffectId effectId = 0;
 		int64 tonStake = 0;
 		int stars = 0;
+		bool kitsuDeleted = false; // KITSU
 		TimeId scheduleRepeatPeriod = 0;
 		std::optional<int> views;
 		std::optional<int> replies;

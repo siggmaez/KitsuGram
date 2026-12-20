@@ -1509,7 +1509,13 @@ void Updates::applyUpdateNoPtsCheck(const MTPUpdate &update) {
 
 	case mtpc_updateDeleteMessages: {
 		const auto &d = update.c_updateDeleteMessages();
-		_session->data().processNonChannelMessagesDeleted(d.vmessages().v);
+		auto kitsuIds = std::vector<int>(); // KITSU: keep deleted messages
+		for (const auto &id : d.vmessages().v) {
+			kitsuIds.push_back(id.v);
+		}
+		if (!Kitsu::KeepDeletedIds(_session, PeerId(), kitsuIds)) {
+			_session->data().processNonChannelMessagesDeleted(d.vmessages().v);
+		}
 	} break;
 
 	case mtpc_updateNewChannelMessage: {
@@ -1573,9 +1579,18 @@ void Updates::applyUpdateNoPtsCheck(const MTPUpdate &update) {
 
 	case mtpc_updateDeleteChannelMessages: {
 		const auto &d = update.c_updateDeleteChannelMessages();
-		_session->data().processMessagesDeleted(
-			peerFromChannel(d.vchannel_id().v),
-			d.vmessages().v);
+		auto kitsuIds = std::vector<int>(); // KITSU: keep deleted messages
+		for (const auto &id : d.vmessages().v) {
+			kitsuIds.push_back(id.v);
+		}
+		if (!Kitsu::KeepDeletedIds(
+				_session,
+				peerFromChannel(d.vchannel_id().v),
+				kitsuIds)) {
+			_session->data().processMessagesDeleted(
+				peerFromChannel(d.vchannel_id().v),
+				d.vmessages().v);
+		}
 	} break;
 
 	case mtpc_updatePinnedMessages: {

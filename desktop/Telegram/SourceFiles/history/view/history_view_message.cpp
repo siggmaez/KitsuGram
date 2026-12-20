@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_message.h"
+#include "kitsu/kitsu_prefs.h" // KITSU
 
 #include "api/api_suggest_post.h"
 #include "api/api_transcribes.h"
@@ -1828,6 +1829,9 @@ void Message::draw(QPainter &p, PaintContext context) const {
 
 	const auto item = data();
 	const auto media = this->media();
+	const auto kitsuOpacity = Kitsu::OpacityGuard( // KITSU: kept deleted message
+		p,
+		Kitsu::IsDeleted(item) ? (Kitsu::DeletedAlpha() / 100.) : 1.);
 
 	const auto gestureShift = context.gestureHorizontal.visualTranslationFor(
 		item->id.bare);

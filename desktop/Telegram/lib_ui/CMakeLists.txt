@@ -109,6 +109,8 @@ PRIVATE
     ui/image/svg_safety.h
     ui/layers/box_content.cpp
     ui/layers/box_content.h
+    ui/kitsu_glass.cpp
+    ui/kitsu_glass.h
     ui/layers/box_layer_widget.cpp
     ui/layers/box_layer_widget.h
     ui/layers/generic_box.cpp

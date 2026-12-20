@@ -3,6 +3,7 @@ KitsuGram: connects the plugin system to the app (messages, sending, toasts). Ne
 Licensed under GPLv3 like Telegram Desktop.
 */
 #include "kitsu/kitsu_bridge.h"
+#include "kitsu/kitsu_prefs.h"
 
 #include "kitsu/kitsu_plugins.h"
 
@@ -60,6 +61,7 @@ void ShowToast(const QString &text) {
 } // namespace
 
 void Start() {
+	ApplySavedGlass();
 	auto hooks = Hooks();
 	hooks.toast = ShowToast;
 	hooks.sendMessage = SendText;
