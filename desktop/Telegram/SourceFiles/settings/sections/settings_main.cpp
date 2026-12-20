@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_main.h"
+#include "kitsu/kitsu_prefs.h" // KITSU
+#include "kitsu/kitsu_plugins_box.h" // KITSU
 
 #include "api/api_cloud_password.h"
 #include "api/api_credits.h"
@@ -430,6 +432,25 @@ void BuildSectionButtons(SectionBuilder &builder) {
 			.shown = std::move(shownProducer),
 		});
 	}
+
+	builder.addButton({ // KITSU: mod settings
+		.id = u"main/kitsu"_q,
+		.title = rpl::single(Kitsu::FeaturesTitle()),
+		.icon = { &st::menuIconManage },
+		.onClick = [=] {
+			controller->show(Box(Kitsu::FeaturesBox));
+		},
+		.keywords = { u"kitsu"_q, u"ghost"_q, u"deleted"_q, u"glass"_q },
+	});
+	builder.addButton({ // KITSU: plugins
+		.id = u"main/kitsu_plugins"_q,
+		.title = rpl::single(Kitsu::PluginsTitle()),
+		.icon = { &st::menuIconManage },
+		.onClick = [=] {
+			controller->show(Box(Kitsu::PluginsBox));
+		},
+		.keywords = { u"plugins"_q },
+	});
 
 	builder.addSectionButton({
 		.title = tr::lng_settings_advanced(),
